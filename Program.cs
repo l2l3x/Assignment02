@@ -2,7 +2,7 @@
 using System;
 using System.Globalization;
 
-namespace ElectricityAssignment
+namespace ShippingAssignment
 {
     class Program
     {
@@ -12,76 +12,119 @@ namespace ElectricityAssignment
                 CultureInfo.GetCultureInfo("en-US");
 
             const decimal VatRate = 0.07m;
-            const decimal ServiceFee = 40m;
-            const decimal LowRate = 3.50m;
-            const decimal MediumRate = 4.20m;
-            const decimal HighRate = 4.50m;
+            const decimal MemberDiscount = 0.10m;
+            const decimal DistanceRate = 0.50m;
+            const decimal ExpressFee = 50m;
 
-            // TODO 1: รับข้อมูล
-            Console.Write("Customer name: ");
-            string? customerName = Console.ReadLine();
+            // TODO 1: รับข้อมูลผู้ส่งและพัสดุ
+            Console.Write("Sender name: ");
+            string? senderName = Console.ReadLine();
 
-            Console.Write("Previous meter: ");
-            string? previousText = Console.ReadLine();
+            Console.Write("Weight (kg): ");
+            string? weightText = Console.ReadLine();
 
-            Console.Write("Current meter: ");
-            string? currentText = Console.ReadLine();
+            Console.Write("Distance (km): ");
+            string? distanceText = Console.ReadLine();
+
+            Console.Write("Service (1=Standard, 2=Express): ");
+            string? serviceText = Console.ReadLine();
+
+            Console.Write("Member (Y/N): ");
+            string? memberText = Console.ReadLine();
 
             // TODO 2: ตรวจสอบข้อมูล
-            bool validPrevious = int.TryParse(
-                previousText, out int previousMeter);
+            bool validWeight = decimal.TryParse(
+                weightText, out decimal weight);
 
-            bool validCurrent = int.TryParse(
-                currentText, out int currentMeter);
+            bool validDistance = decimal.TryParse(
+                distanceText, out decimal distance);
 
-            if (string.IsNullOrWhiteSpace(customerName)
-                || !validPrevious
-                || !validCurrent
-                || previousMeter < 0
-                || currentMeter < previousMeter)
+            bool validService = int.TryParse(
+                serviceText, out int service);
+
+            bool validMember =
+                memberText?.ToUpper() == "Y" ||
+                memberText?.ToUpper() == "N";
+
+            if (string.IsNullOrWhiteSpace(senderName)
+                || !validWeight
+                || !validDistance
+                || !validService
+                || !validMember
+                || weight <= 0
+                || distance <= 0
+                || (service != 1 && service != 2))
             {
                 Console.WriteLine("Invalid input.");
                 return;
             }
 
-            // TODO 3: คำนวณจำนวนหน่วย
-            int units = currentMeter - previousMeter;
+            // TODO 3: คำนวณค่าจัดส่งพื้นฐาน
+            decimal baseFee;
 
-            // TODO 4: เลือกอัตราค่าไฟ
-            decimal rate;
-
-            if (units <= 150)
+            if (weight <= 1)
             {
-                rate = LowRate;
+                baseFee = 35m;
             }
-            else if (units <= 400)
+            else if (weight <= 5)
             {
-                rate = MediumRate;
+                baseFee = 60m;
+            }
+            else if (weight <= 10)
+            {
+                baseFee = 100m;
             }
             else
             {
-                rate = HighRate;
+                baseFee = 150m;
             }
 
-            // TODO 5: คำนวณค่าไฟและภาษี
-            decimal electricity = units * rate;
+            // TODO 4: คำนวณค่าระยะทาง
+            decimal distanceFee = distance * DistanceRate;
 
-            decimal subtotal = electricity + ServiceFee;
+            // TODO 5: คำนวณค่าบริการเพิ่มเติม
+            decimal extraFee = 0m;
+            string serviceName;
 
-            decimal vat = subtotal * VatRate;
+            if (service == 1)
+            {
+                serviceName = "Standard";
+            }
+            else
+            {
+                serviceName = "Express";
+                extraFee = ExpressFee;
+            }
 
-            decimal totalPayment = subtotal + vat;
+            decimal total = baseFee + distanceFee + extraFee;
 
-            // TODO 6: แสดงผลลัพธ์
-            Console.WriteLine("=== Electricity Bill ===");
-            Console.WriteLine($"Customer : {customerName}");
-            Console.WriteLine($"Units used : {units}");
-            Console.WriteLine($"Rate per unit : {rate:N2}");
-            Console.WriteLine($"Electricity : {electricity:N2}");
-            Console.WriteLine($"Service fee : {ServiceFee:N2}");
-            Console.WriteLine($"Subtotal : {subtotal:N2}");
+            // TODO 6: คำนวณส่วนลดสมาชิก
+            decimal discount = 0m;
+
+            if (memberText!.ToUpper() == "Y")
+            {
+                discount = total * MemberDiscount;
+            }
+
+            decimal afterDiscount = total - discount;
+
+            // TODO 7: คำนวณภาษีและยอดสุทธิ
+            decimal vat = afterDiscount * VatRate;
+
+            decimal netAmount = afterDiscount + vat;
+
+            // TODO 8: แสดงผลลัพธ์
+            Console.WriteLine("=== Shipping Summary ===");
+            Console.WriteLine($"Sender : {senderName}");
+            Console.WriteLine($"Service : {serviceName}");
+            Console.WriteLine($"Weight : {weight:N2} kg");
+            Console.WriteLine($"Base fee : {baseFee:N2}");
+            Console.WriteLine($"Distance fee : {distanceFee:N2}");
+            Console.WriteLine($"Extra fee : {extraFee:N2}");
+            Console.WriteLine($"Total : {total:N2}");
+            Console.WriteLine($"Discount : {discount:N2}");
             Console.WriteLine($"VAT : {vat:N2}");
-            Console.WriteLine($"Total payment : {totalPayment:N2} Baht");
+            Console.WriteLine($"Net amount : {netAmount:N2} Baht");
         }
     }
 }
